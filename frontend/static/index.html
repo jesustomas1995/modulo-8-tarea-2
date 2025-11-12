@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Panel de Backups</title>
+    <style>
+      body {
+        font-family: Arial, sans-serif;
+        margin: 2rem;
+        background-color: #f7f9fc;
+      }
+      h1 {
+        color: #2c3e50;
+      }
+      section {
+        margin-bottom: 2rem;
+        padding: 1rem;
+        background: #fff;
+        border-radius: 8px;
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+      code {
+        display: block;
+        padding: 1rem;
+        background: #f0f0f0;
+        border-radius: 6px;
+        margin-top: 1rem;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Infraestructura de Backups y Restores</h1>
+    <section>
+      <h2>Catálogo</h2>
+      <p>API raíz: <code>http://localhost:8081/api/v1</code></p>
+    </section>
+    <section>
+      <h2>Backups</h2>
+      <p>Solicitudes manuales:</p>
+      <code>POST http://localhost:8001/api/v1/backups</code>
+    </section>
+    <section>
+      <h2>Restores</h2>
+      <p>Solicitudes manuales:</p>
+      <code>POST http://localhost:8002/api/v1/restores</code>
+    </section>
+    <section>
+      <h2>Kafka UI</h2>
+      <p>Monitoreo de eventos:</p>
+      <code>http://localhost:8090</code>
+    </section>
+  </body>
+</html>

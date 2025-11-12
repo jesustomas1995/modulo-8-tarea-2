@@ -1,0 +1,183 @@
+version: "3.8"
+
+services:
+  zookeeper:
+    image: confluentinc/cp-zookeeper:7.6.1
+    container_name: zookeeper
+    ports:
+      - "2181:2181"
+    environment:
+      ZOOKEEPER_CLIENT_PORT: 2181
+      ZOOKEEPER_TICK_TIME: 2000
+    networks:
+      - backend
+
+  kafka:
+    image: confluentinc/cp-kafka:7.6.1
+    container_name: kafka
+    depends_on:
+      - zookeeper
+    ports:
+      - "9092:9092"
+      - "29092:29092"
+    environment:
+      KAFKA_BROKER_ID: 1
+      KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_LOG_RETENTION_HOURS: 168
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    networks:
+      - backend
+
+  kafka-ui:
+    image: provectuslabs/kafka-ui:latest
+    container_name: kafka-ui
+    depends_on:
+      - kafka
+    ports:
+      - "8091:8080"
+    environment:
+      KAFKA_CLUSTERS_0_NAME: local
+      KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
+      KAFKA_CLUSTERS_0_ZOOKEEPER: zookeeper:2181
+    networks:
+      - backend
+
+  catalog-db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=catalog
+      - POSTGRES_USER=catalog_user
+      - POSTGRES_PASSWORD=catalog_password
+    volumes:
+      - catalog_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  backup-db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=backup
+      - POSTGRES_USER=backup_user
+      - POSTGRES_PASSWORD=backup_password
+    volumes:
+      - backup_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  restore-db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=restore
+      - POSTGRES_USER=restore_user
+      - POSTGRES_PASSWORD=restore_password
+    volumes:
+      - restore_data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+  catalog-service-1:
+    build:
+      context: ./catalog_service
+    environment:
+      - CATALOG_POSTGRES_HOST=catalog-db
+      - CATALOG_POSTGRES_DB=catalog
+      - CATALOG_POSTGRES_USER=catalog_user
+      - CATALOG_POSTGRES_PASSWORD=catalog_password
+      - CATALOG_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+    depends_on:
+      - catalog-db
+      - kafka
+    networks:
+      - backend
+
+  catalog-service-2:
+    build:
+      context: ./catalog_service
+    environment:
+      - CATALOG_POSTGRES_HOST=catalog-db
+      - CATALOG_POSTGRES_DB=catalog
+      - CATALOG_POSTGRES_USER=catalog_user
+      - CATALOG_POSTGRES_PASSWORD=catalog_password
+      - CATALOG_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+    depends_on:
+      - catalog-db
+      - kafka
+    networks:
+      - backend
+
+  catalog-lb:
+    build:
+      context: ./load_balancer
+    ports:
+      - "8081:8080"
+    depends_on:
+      - catalog-service-1
+      - catalog-service-2
+    networks:
+      - backend
+
+  backup-service:
+    build:
+      context: ./backup_service
+    ports:
+      - "8001:8000"
+    environment:
+      - BACKUP_POSTGRES_HOST=backup-db
+      - BACKUP_POSTGRES_DB=backup
+      - BACKUP_POSTGRES_USER=backup_user
+      - BACKUP_POSTGRES_PASSWORD=backup_password
+      - BACKUP_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - BACKUP_KAFKA_BACKUP_TOPIC=backup-requests
+      - BACKUP_CATALOG_BASE_URL=http://catalog-lb:8080/api/v1
+    depends_on:
+      - backup-db
+      - kafka
+      - catalog-lb
+    networks:
+      - backend
+
+  restore-service:
+    build:
+      context: ./restore_service
+    ports:
+      - "8002:8000"
+    environment:
+      - RESTORE_POSTGRES_HOST=restore-db
+      - RESTORE_POSTGRES_DB=restore
+      - RESTORE_POSTGRES_USER=restore_user
+      - RESTORE_POSTGRES_PASSWORD=restore_password
+      - RESTORE_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+      - RESTORE_KAFKA_RESTORE_TOPIC=restore-requests
+      - RESTORE_CATALOG_BASE_URL=http://catalog-lb:8080/api/v1
+    depends_on:
+      - restore-db
+      - kafka
+      - catalog-lb
+    networks:
+      - backend
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - catalog-lb
+      - backup-service
+      - restore-service
+    networks:
+      - backend
+
+volumes:
+  catalog_data:
+  backup_data:
+  restore_data:
+
+networks:
+  backend:
+    driver: bridge
