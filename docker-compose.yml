@@ -1,5 +1,3 @@
-version: "3.8"
-
 services:
   zookeeper:
     image: confluentinc/cp-zookeeper:7.6.1
@@ -24,12 +22,20 @@ services:
       KAFKA_BROKER_ID: 1
       KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
       KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,PLAINTEXT_INTERNAL:PLAINTEXT
+      KAFKA_LISTENERS: PLAINTEXT://0.0.0.0:9092,PLAINTEXT_INTERNAL://0.0.0.0:29092
       KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://localhost:9092,PLAINTEXT_INTERNAL://kafka:29092
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT_INTERNAL
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
       KAFKA_LOG_RETENTION_HOURS: 168
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "kafka-topics --bootstrap-server localhost:9092 --list >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 10s
+      retries: 10
+      start_period: 40s
     networks:
       - backend
 
@@ -49,10 +55,8 @@ services:
 
   catalog-db:
     image: postgres:15
-    environment:
-      - POSTGRES_DB=catalog
-      - POSTGRES_USER=catalog_user
-      - POSTGRES_PASSWORD=catalog_password
+    env_file:
+      - ./catalog_service/.env
     volumes:
       - catalog_data:/var/lib/postgresql/data
     networks:
@@ -60,10 +64,8 @@ services:
 
   backup-db:
     image: postgres:15
-    environment:
-      - POSTGRES_DB=backup
-      - POSTGRES_USER=backup_user
-      - POSTGRES_PASSWORD=backup_password
+    env_file:
+      - ./backup_service/.env
     volumes:
       - backup_data:/var/lib/postgresql/data
     networks:
@@ -71,10 +73,8 @@ services:
 
   restore-db:
     image: postgres:15
-    environment:
-      - POSTGRES_DB=restore
-      - POSTGRES_USER=restore_user
-      - POSTGRES_PASSWORD=restore_password
+    env_file:
+      - ./restore_service/.env
     volumes:
       - restore_data:/var/lib/postgresql/data
     networks:
@@ -83,30 +83,26 @@ services:
   catalog-service-1:
     build:
       context: ./catalog_service
-    environment:
-      - CATALOG_POSTGRES_HOST=catalog-db
-      - CATALOG_POSTGRES_DB=catalog
-      - CATALOG_POSTGRES_USER=catalog_user
-      - CATALOG_POSTGRES_PASSWORD=catalog_password
-      - CATALOG_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+    env_file:
+      - ./catalog_service/.env
     depends_on:
-      - catalog-db
-      - kafka
+      catalog-db:
+        condition: service_started
+      kafka:
+        condition: service_healthy
     networks:
       - backend
 
   catalog-service-2:
     build:
       context: ./catalog_service
-    environment:
-      - CATALOG_POSTGRES_HOST=catalog-db
-      - CATALOG_POSTGRES_DB=catalog
-      - CATALOG_POSTGRES_USER=catalog_user
-      - CATALOG_POSTGRES_PASSWORD=catalog_password
-      - CATALOG_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
+    env_file:
+      - ./catalog_service/.env
     depends_on:
-      - catalog-db
-      - kafka
+      catalog-db:
+        condition: service_started
+      kafka:
+        condition: service_healthy
     networks:
       - backend
 
@@ -126,18 +122,16 @@ services:
       context: ./backup_service
     ports:
       - "8001:8000"
-    environment:
-      - BACKUP_POSTGRES_HOST=backup-db
-      - BACKUP_POSTGRES_DB=backup
-      - BACKUP_POSTGRES_USER=backup_user
-      - BACKUP_POSTGRES_PASSWORD=backup_password
-      - BACKUP_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
-      - BACKUP_KAFKA_BACKUP_TOPIC=backup-requests
-      - BACKUP_CATALOG_BASE_URL=http://catalog-lb:8080/api/v1
+    env_file:
+      - ./backup_service/.env
     depends_on:
-      - backup-db
-      - kafka
-      - catalog-lb
+      backup-db:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+      catalog-lb:
+        condition: service_started
+    restart: on-failure
     networks:
       - backend
 
@@ -146,18 +140,16 @@ services:
       context: ./restore_service
     ports:
       - "8002:8000"
-    environment:
-      - RESTORE_POSTGRES_HOST=restore-db
-      - RESTORE_POSTGRES_DB=restore
-      - RESTORE_POSTGRES_USER=restore_user
-      - RESTORE_POSTGRES_PASSWORD=restore_password
-      - RESTORE_KAFKA_BOOTSTRAP_SERVERS=kafka:29092
-      - RESTORE_KAFKA_RESTORE_TOPIC=restore-requests
-      - RESTORE_CATALOG_BASE_URL=http://catalog-lb:8080/api/v1
+    env_file:
+      - ./restore_service/.env
     depends_on:
-      - restore-db
-      - kafka
-      - catalog-lb
+      restore-db:
+        condition: service_started
+      kafka:
+        condition: service_healthy
+      catalog-lb:
+        condition: service_started
+    restart: on-failure
     networks:
       - backend
 

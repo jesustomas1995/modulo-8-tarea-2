@@ -23,7 +23,11 @@ class Settings(BaseSettings):
     breaker_fail_max: int = 5
     breaker_reset_timeout: int = 60
 
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="BACKUP_", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=(".env", ".env.example"),
+        env_prefix="BACKUP_",
+        env_file_encoding="utf-8",
+    )
 
     @property
     def database_url(self) -> str:

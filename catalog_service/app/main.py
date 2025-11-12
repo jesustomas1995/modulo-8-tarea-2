@@ -29,3 +29,12 @@ app.include_router(servers.router, prefix=settings.api_prefix)
 app.include_router(users.router, prefix=settings.api_prefix)
 app.include_router(databases.router, prefix=settings.api_prefix)
 app.include_router(schedules.router, prefix=settings.api_prefix)
+
+
+@app.get("/", include_in_schema=False)
+async def health() -> dict[str, str]:
+    return {
+        "service": settings.service_name,
+        "docs": "/docs",
+        "openapi": "/openapi.json",
+    }

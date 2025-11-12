@@ -17,7 +17,11 @@ class Settings(BaseSettings):
     kafka_backup_topic: str = "backup-requests"
     kafka_restore_topic: str = "restore-requests"
 
-    model_config = SettingsConfigDict(env_file=".env", env_prefix="CATALOG_", env_file_encoding="utf-8")
+    model_config = SettingsConfigDict(
+        env_file=(".env", ".env.example"),
+        env_prefix="CATALOG_",
+        env_file_encoding="utf-8",
+    )
 
     @property
     def database_url(self) -> str:

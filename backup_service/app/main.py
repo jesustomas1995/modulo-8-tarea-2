@@ -25,3 +25,12 @@ async def on_startup() -> None:
 
 
 app.include_router(backup_router, prefix=settings.api_prefix)
+
+
+@app.get("/", include_in_schema=False)
+async def health() -> dict[str, str]:
+    return {
+        "service": settings.service_name,
+        "docs": "/docs",
+        "openapi": "/openapi.json",
+    }
