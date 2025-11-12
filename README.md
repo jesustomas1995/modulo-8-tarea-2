@@ -32,14 +32,7 @@ Las llamadas HTTP desde Backup/Restore hacia el catálogo pasan por `catalog-lb`
 ## Ejecución
 
 1. Clona el repositorio y sitúate en la raíz.
-2. Ejecuta:
-
-   ```bash
-   docker compose build
-   docker compose up -d
-   ```
-
-3. Antes de levantar, revisa/ajusta las variables de entorno:
+2. Ajusta los archivos `.env` (cada servicio trae un `.env.example` con valores por defecto):
 
    ```bash
    cp catalog_service/.env.example catalog_service/.env
@@ -47,7 +40,14 @@ Las llamadas HTTP desde Backup/Restore hacia el catálogo pasan por `catalog-lb`
    cp restore_service/.env.example restore_service/.env
    ```
 
-   Los archivos `.env` se versionan para facilitar las pruebas locales; personalízalos según tus credenciales antes de desplegar.
+   Personaliza usuarios y contraseñas antes de desplegar.
+
+3. Ejecuta:
+
+   ```bash
+   docker compose build
+   docker compose up -d
+   ```
 
 4. Endpoints clave una vez levantado:
 
@@ -67,6 +67,8 @@ Para detener todo:
 ```bash
 docker compose down -v
 ```
+
+> **Nota:** Los contenedores de Postgres incluyen scripts en `docker-entrypoint-initdb.d` que generan el esquema completo la primera vez que se crea el volumen. Si ya habías levantado la infraestructura y cambiaste el esquema, usa `docker compose down -v` para recrear los volúmenes y volver a ejecutar los scripts.
 
 ## Estructura
 

@@ -1,0 +1,34 @@
+CREATE TABLE IF NOT EXISTS servers (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) UNIQUE NOT NULL,
+    host VARCHAR(255) NOT NULL,
+    environment VARCHAR(50) DEFAULT 'production',
+    description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS users (
+    id UUID PRIMARY KEY,
+    username VARCHAR(100) UNIQUE NOT NULL,
+    email VARCHAR(255) UNIQUE NOT NULL,
+    role VARCHAR(50) DEFAULT 'operator',
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS databases (
+    id UUID PRIMARY KEY,
+    name VARCHAR(100) NOT NULL,
+    engine VARCHAR(50) NOT NULL,
+    version VARCHAR(50) NOT NULL,
+    server_id UUID NOT NULL REFERENCES servers(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS schedules (
+    id UUID PRIMARY KEY,
+    name VARCHAR(120) NOT NULL,
+    cron_expression VARCHAR(120) NOT NULL,
+    action VARCHAR(20) NOT NULL,
+    server_id UUID NOT NULL REFERENCES servers(id) ON DELETE CASCADE,
+    database_id UUID NOT NULL REFERENCES databases(id) ON DELETE CASCADE,
+    owner_id UUID REFERENCES users(id) ON DELETE SET NULL,
+    created_at TIMESTAMPTZ DEFAULT CURRENT_TIMESTAMP
+);

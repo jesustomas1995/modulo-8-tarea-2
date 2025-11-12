@@ -57,8 +57,19 @@ services:
     image: postgres:15
     env_file:
       - ./catalog_service/.env
+    environment:
+      POSTGRES_DB: catalog
+      POSTGRES_USER: catalog_user
+      POSTGRES_PASSWORD: catalog_password
     volumes:
       - catalog_data:/var/lib/postgresql/data
+      - ./catalog_service/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-catalog_user} -d ${POSTGRES_DB:-catalog}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
       - backend
 
@@ -66,8 +77,19 @@ services:
     image: postgres:15
     env_file:
       - ./backup_service/.env
+    environment:
+      POSTGRES_DB: backup
+      POSTGRES_USER: backend_user
+      POSTGRES_PASSWORD: backend_password
     volumes:
       - backup_data:/var/lib/postgresql/data
+      - ./backup_service/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-backup_user} -d ${POSTGRES_DB:-backup}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
       - backend
 
@@ -75,8 +97,19 @@ services:
     image: postgres:15
     env_file:
       - ./restore_service/.env
+    environment:
+      POSTGRES_DB: restore
+      POSTGRES_USER: restore_user
+      POSTGRES_PASSWORD: restore_password
     volumes:
       - restore_data:/var/lib/postgresql/data
+      - ./restore_service/db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-restore_user} -d ${POSTGRES_DB:-restore}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
     networks:
       - backend
 
@@ -87,7 +120,7 @@ services:
       - ./catalog_service/.env
     depends_on:
       catalog-db:
-        condition: service_started
+        condition: service_healthy
       kafka:
         condition: service_healthy
     networks:
@@ -100,7 +133,7 @@ services:
       - ./catalog_service/.env
     depends_on:
       catalog-db:
-        condition: service_started
+        condition: service_healthy
       kafka:
         condition: service_healthy
     networks:
@@ -126,7 +159,7 @@ services:
       - ./backup_service/.env
     depends_on:
       backup-db:
-        condition: service_started
+        condition: service_healthy
       kafka:
         condition: service_healthy
       catalog-lb:
@@ -144,7 +177,7 @@ services:
       - ./restore_service/.env
     depends_on:
       restore-db:
-        condition: service_started
+        condition: service_healthy
       kafka:
         condition: service_healthy
       catalog-lb:
