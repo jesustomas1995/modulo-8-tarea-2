@@ -79,8 +79,8 @@ services:
       - ./backup_service/.env
     environment:
       POSTGRES_DB: backup
-      POSTGRES_USER: backend_user
-      POSTGRES_PASSWORD: backend_password
+      POSTGRES_USER: backup_user
+      POSTGRES_PASSWORD: backup_password
     volumes:
       - backup_data:/var/lib/postgresql/data
       - ./backup_service/db/init:/docker-entrypoint-initdb.d:ro
@@ -162,8 +162,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-      catalog-lb:
-        condition: service_started
     restart: on-failure
     networks:
       - backend
@@ -180,8 +178,6 @@ services:
         condition: service_healthy
       kafka:
         condition: service_healthy
-      catalog-lb:
-        condition: service_started
     restart: on-failure
     networks:
       - backend

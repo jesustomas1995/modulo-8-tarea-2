@@ -18,7 +18,6 @@ app = FastAPI(
     lifespan=lifespan,
 )
 
-
 @app.on_event("startup")
 async def on_startup() -> None:
     async with engine.begin() as conn:
