@@ -27,7 +27,8 @@ def _resolve_topic(action: str) -> str:
 
 @router.post("", response_model=schemas.ScheduleRead, status_code=status.HTTP_201_CREATED)
 async def create_schedule(
-    payload: schemas.ScheduleCreate, session: AsyncSession = Depends(get_session)
+    payload: schemas.ScheduleCreate,
+    session: AsyncSession = Depends(get_session)
 ) -> schemas.ScheduleRead:
     server = await session.get(Server, payload.server_id)
     if not server:

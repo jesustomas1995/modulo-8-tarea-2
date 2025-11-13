@@ -6,3 +6,5 @@ alembic==1.13.1
 aiokafka==0.10.0
 pydantic-settings==2.1.0
 python-dotenv==1.0.1
+# pybreaker==1.4.1
+aiobreaker==1.2.0

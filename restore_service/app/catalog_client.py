@@ -1,7 +1,8 @@
+from datetime import timedelta
 import logging
 
 import httpx
-from pybreaker import CircuitBreaker
+from aiobreaker import CircuitBreaker
 from tenacity import AsyncRetrying, retry_if_exception_type, stop_after_attempt, wait_exponential
 
 from .config import get_settings
@@ -15,7 +16,7 @@ class CatalogClient:
         self._client: httpx.AsyncClient | None = None
         self._breaker = CircuitBreaker(
             fail_max=self._settings.breaker_fail_max,
-            reset_timeout=self._settings.breaker_reset_timeout,
+            timeout_duration=timedelta(seconds=self._settings.breaker_reset_timeout),
             name="catalog-http-breaker",
         )
 
