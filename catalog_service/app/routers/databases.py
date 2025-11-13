@@ -14,8 +14,10 @@ router = APIRouter(prefix="/databases", tags=["databases"])
 
 @router.post("", response_model=schemas.DatabaseRead, status_code=status.HTTP_201_CREATED)
 async def create_database(
-    payload: schemas.DatabaseCreate, session: AsyncSession = Depends(get_session)
+    payload: schemas.DatabaseCreate,
+    session: AsyncSession = Depends(get_session)
 ) -> schemas.DatabaseRead:
+    print(payload)
     server = await session.get(Server, payload.server_id)
     if not server:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Server not found")
